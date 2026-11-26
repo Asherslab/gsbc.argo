@@ -78,6 +78,30 @@ an `ARGO_REPO_TOKEN` secret in that repository, the same as GSBC.Accounting's.
 The app has no sign-in. Anyone with the URL can open it; put Cloudflare Access in
 front of `graced.adp.au` if it should stay private.
 
+### elvanto-display (GSBC.ElvantoDisplay — the run sheet display and its print button)
+
+Namespace `elvanto-display`. **LAN only**: no tunnel, no public DNS. The 7" display
+sends plain HTTP to the node (`192.168.3.150`) with `Host: elvanto-display.adp.au`;
+for a browser, `http://elvanto-display.192.168.3.150.nip.io/print.pdf` shows the
+current printable sheet. One stateless pod, no volume. It prints to the iR-ADV over
+IPPS (`ipps://192.168.2.254:443/ipp/print`).
+
+Plain manifests in `clusters/mini/app/elvanto-display/`, with the image tag pinned
+in `kustomization.yaml` (`newTag: … #image`) and rewritten by GSBC.ElvantoDisplay's
+`server-publish` workflow (needs `ARGO_REPO_TOKEN` in that repository).
+
+Its Secret, created out of band:
+
+```
+kubectl -n elvanto-display create secret generic elvanto-display \
+  --from-literal=ELVANTO_KEY=<elvanto api key> \
+  --from-literal=PRINT_PIN=<4-6 digit print code>
+```
+
+`PRINT_PIN` is optional: without it the print button answers "Printing is not set
+up". After changing the Secret, `kubectl -n elvanto-display rollout restart
+deployment/elvanto-display`.
+
 ### impact-kids photo store
 
 Three more, all in the `impact-kids` namespace. The chart renders no Secret of

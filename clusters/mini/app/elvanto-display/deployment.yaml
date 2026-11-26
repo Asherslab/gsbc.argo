@@ -1,0 +1,55 @@
+# Fetches the run sheet from Elvanto for the 7" display in the building, and prints it on request. One
+# stateless pod: it refetches on start, so no volume. The Elvanto key and the print code come from the
+# `elvanto-display` Secret, created out of band (see clusters/mini/README.md).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: elvanto-display
+  labels:
+    app: elvanto-display
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: elvanto-display
+  template:
+    metadata:
+      labels:
+        app: elvanto-display
+    spec:
+      containers:
+        - name: server
+          # Tag set by kustomization.yaml.
+          image: ghcr.io/asherslab/gsbc-elvantodisplay-server
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: ELVANTO_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: elvanto-display
+                  key: ELVANTO_KEY
+            - name: PRINT_PIN
+              valueFrom:
+                secretKeyRef:
+                  name: elvanto-display
+                  key: PRINT_PIN
+                  optional: true  # without it, printing answers "not set up"
+            - name: PRINTER_URI
+              value: ipps://192.168.2.254:443/ipp/print
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 96Mi
+            limits:
+              memory: 256Mi

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: elvanto-display
+spec:
+  selector:
+    app: elvanto-display
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
