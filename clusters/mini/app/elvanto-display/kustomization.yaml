@@ -9,4 +9,4 @@ images:
   - name: ghcr.io/asherslab/gsbc-elvantodisplay-server
     # The `#image` marker is load-bearing: GSBC.ElvantoDisplay's server-publish workflow rewrites this line
     # by matching it. Delete the comment and deploys stop silently — the sed matches nothing and CI passes.
-    newTag: sha-8c0389501681d4939e0a885bf4673bd0d30438f3 #image
+    newTag: sha-da43f2b1b9e11f63dd70d517b08feedb0a7cf573 #image
