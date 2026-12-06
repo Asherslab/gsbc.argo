@@ -95,11 +95,16 @@ Its Secret, created out of band:
 ```
 kubectl -n elvanto-display create secret generic elvanto-display \
   --from-literal=ELVANTO_KEY=<elvanto api key> \
-  --from-literal=PRINT_PIN=<4-6 digit print code>
+  --from-literal=PRINT_PIN=<4-6 digit print code> \
+  --from-literal=DEV_PIN=<4-8 digit developer code>
 ```
 
 `PRINT_PIN` is optional: without it the print button answers "Printing is not set
-up". After changing the Secret, `kubectl -n elvanto-display rollout restart
+up". `DEV_PIN` is optional too: it unlocks the displays' hidden developer menu (hold
+the clock for 3 s), which switches a display's update channel; without it the menu
+answers "Developer menu is not set up". To add it to the existing Secret:
+`kubectl -n elvanto-display patch secret elvanto-display --type merge -p
+'{"stringData":{"DEV_PIN":"<code>"}}'`. After changing the Secret, `kubectl -n elvanto-display rollout restart
 deployment/elvanto-display`.
 
 ### impact-kids photo store
