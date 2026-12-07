@@ -15,10 +15,10 @@ images:
   # The `#image` markers are load-bearing: GSBC.ChurchApp's uat-backend workflow rewrites all four lines by
   # matching them, and fails unless it finds exactly four. All four images are built from one commit.
   - name: ghcr.io/asherslab/gsbc-churchapp-api
-    newTag: sha-cf752050eceffb60a4335c53b0784b70c1ecf65c #image
+    newTag: sha-a603c4a10033aa6d220ed7f3f7e2c79943bc3b7c #image
   - name: ghcr.io/asherslab/gsbc-churchapp-gateway
-    newTag: sha-cf752050eceffb60a4335c53b0784b70c1ecf65c #image
+    newTag: sha-a603c4a10033aa6d220ed7f3f7e2c79943bc3b7c #image
   - name: ghcr.io/asherslab/gsbc-churchapp-migrator
-    newTag: sha-cf752050eceffb60a4335c53b0784b70c1ecf65c #image
+    newTag: sha-a603c4a10033aa6d220ed7f3f7e2c79943bc3b7c #image
   - name: ghcr.io/asherslab/gsbc-churchapp-website
-    newTag: sha-cf752050eceffb60a4335c53b0784b70c1ecf65c #image
+    newTag: sha-a603c4a10033aa6d220ed7f3f7e2c79943bc3b7c #image
