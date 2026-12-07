@@ -2,9 +2,12 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: elvanto-display
 resources:
+  - postgres.yaml
   - deployment.yaml
   - service.yaml
   - ingress.yaml
+  - ingress-production.yaml
+  - tunnel-binding.yaml
 images:
   - name: ghcr.io/asherslab/gsbc-elvantodisplay-server
     # The `#image` marker is load-bearing: GSBC.ElvantoDisplay's server-publish workflow rewrites this line

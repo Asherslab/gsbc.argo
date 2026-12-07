@@ -1,0 +1,22 @@
+# Public path: production.baptist.com.au through the baptist.com.au tunnel. New hostname with no record (checked
+# 2026-12-07), so safe to claim on the first sync; the operator creates and deletes the proxied CNAME.
+#
+# Straight to the service: plain HTTP/1.1 (the web UI, its JSON API, and server-sent events for the live page), so
+# no Traefik in between. The server takes its own address from PUBLIC_URL, not from the request, so the http hop
+# inside the cluster changes nothing (passkey origin, Secure cookies, links).
+#
+# Caching: Cloudflare overrides anything between "cache forever" and "never". The server sends only those two
+# (Program.cs): fingerprinted _framework/*.wasm as immutable, everything else no-store. Zone setting wanted:
+# Browser Cache TTL "Respect existing headers".
+apiVersion: networking.cfargotunnel.com/v1alpha1
+kind: TunnelBinding
+metadata:
+  name: elvanto-display
+subjects:
+  - name: elvanto-display
+    spec:
+      fqdn: production.baptist.com.au
+      target: http://elvanto-display.elvanto-display.svc.cluster.local:80
+tunnelRef:
+  kind: ClusterTunnel
+  name: baptist-tunnel-mini

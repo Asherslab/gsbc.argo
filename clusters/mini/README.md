@@ -78,21 +78,33 @@ an `ARGO_REPO_TOKEN` secret in that repository, the same as GSBC.Accounting's.
 The app has no sign-in. Anyone with the URL can open it; put Cloudflare Access in
 front of `graced.adp.au` if it should stay private.
 
-### elvanto-display (GSBC.ElvantoDisplay — the run sheet display and its print button)
+### elvanto-display (GSBC.ElvantoDisplay — the run sheet screens, printing, and the desk's web UI)
 
-Namespace `elvanto-display`. **LAN only**: no tunnel, no public DNS. The 7" display
-sends plain HTTP to the node (`192.168.3.150`) with `Host: elvanto-display.adp.au`;
-for a browser, `http://elvanto-display.192.168.3.150.nip.io/print.pdf` shows the
-current printable sheet. One stateless pod, no volume. It prints to the iR-ADV over
-IPPS (`ipps://192.168.2.254:443/ipp/print`).
+Namespace `elvanto-display`. Three things in one app:
 
-Plain manifests in `clusters/mini/app/elvanto-display/`, with the image tag pinned
-in `kustomization.yaml` (`newTag: … #image`) and rewritten by GSBC.ElvantoDisplay's
-`server-publish` workflow (needs `ARGO_REPO_TOKEN` in that repository).
+- **The screens' server.** Today's 7" screens send plain HTTP to the node (`192.168.3.150`) with
+  `Host: elvanto-display.adp.au`, LAN only (`ingress.yaml`); for a browser on site,
+  `http://elvanto-display.192.168.3.150.nip.io/print.pdf` shows the current printable sheet. It prints to the
+  iR-ADV over IPPS (`ipps://192.168.2.254:443/ipp/print`).
+- **The desk's web UI and API at `production.baptist.com.au`**, through `baptist-tunnel-mini`
+  (`tunnel-binding.yaml`, straight to the service) and, on site, the same name over TLS on the node
+  (`ingress-production.yaml`, cert-manager DNS-01). Sign-in is by passkey; screens enrol with a device code.
+  Screens on enrolling firmware connect to the node's IP with that name as SNI (nobody here controls the
+  building's DNS) and fall back to the tunnel.
+- **Its own Postgres** (`postgres.yaml`, database `desk`): people, passkeys, screens, later checklists. The
+  server migrates it at start.
 
-Its Secret, created out of band:
+Plain manifests in `clusters/mini/app/elvanto-display/`, with the image tag pinned in `kustomization.yaml`
+(`newTag: … #image`) and rewritten by GSBC.ElvantoDisplay's `server-publish` workflow (needs `ARGO_REPO_TOKEN` in
+that repository).
+
+**1. Secrets, created out of band**, `postgres-secret` **before the first sync that includes Postgres** (it takes
+its password only on first start). Hex, because the password goes into a connection string:
 
 ```
+kubectl -n elvanto-display create secret generic postgres-secret \
+  --from-literal=POSTGRES_PASSWORD=$(openssl rand -hex 24)
+
 kubectl -n elvanto-display create secret generic elvanto-display \
   --from-literal=ELVANTO_KEY=<elvanto api key> \
   --from-literal=PRINT_PIN=<4-6 digit print code> \
@@ -104,8 +116,47 @@ up". `DEV_PIN` is optional too: it unlocks the displays' hidden developer menu (
 the clock for 3 s), which switches a display's update channel; without it the menu
 answers "Developer menu is not set up". To add it to the existing Secret:
 `kubectl -n elvanto-display patch secret elvanto-display --type merge -p
-'{"stringData":{"DEV_PIN":"<code>"}}'`. After changing the Secret, `kubectl -n elvanto-display rollout restart
+'{"stringData":{"DEV_PIN":"<code>"}}'`. After changing a Secret, `kubectl -n elvanto-display rollout restart
 deployment/elvanto-display`.
+
+**2. Order.** This app's manifests need a server image that knows about Postgres and `PUBLIC_URL`, and that
+image needs them: merge this repo's change first (the old image ignores the new settings), then the server
+change in GSBC.ElvantoDisplay, whose workflow bumps the tag here.
+
+**3. The first admin.** With nobody able to sign in, the server logs a one-time setup link at start:
+
+```
+kubectl -n elvanto-display logs deploy/elvanto-display | grep welcome#
+```
+
+Open it on the phone or laptop that should hold the first admin's passkey. Lost every passkey? Set
+`RESET_ACCESS=true` on the Deployment for one start: it logs a fresh setup link even when people exist (and
+replaces any older one). Remove it again afterwards.
+
+**4. Cloudflare caching.** Cloudflare overrides anything between "cache forever" and "never", so the server
+sends only those: fingerprinted `_framework/*.wasm` as `max-age=31536000, immutable`, everything else (pages,
+API, `index.html`, CSS, `dotnet.js`) `no-store`. The zone's Browser Cache TTL should be *Respect existing
+headers*. Check after each deploy, through the public name:
+
+```
+curl -sD - -o /dev/null https://production.baptist.com.au/          | grep -iE 'cache-control|cf-cache-status'
+curl -sD - -o /dev/null https://production.baptist.com.au/api/account/me | grep -iE 'cache-control|cf-cache-status'
+```
+
+Both should say `no-store`, and `cf-cache-status` not `HIT`.
+
+**5. Backups (Databasus).** Add the database in Databasus' UI, like the others, with a read-only role made
+once:
+
+```
+BK=$(openssl rand -hex 24); echo "$BK"
+kubectl -n elvanto-display exec -i postgres-0 -- psql -U postgres -d desk \
+  -c "create role databasus login password '$BK'; grant pg_read_all_data to databasus;"
+```
+
+Then in Databasus: host `postgres.elvanto-display.svc.cluster.local`, port `5432`, database `desk`, user
+`databasus`, that password, the same schedule and storage as the other databases. Run one backup by hand to
+check it.
 
 ### impact-kids photo store
 

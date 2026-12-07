@@ -1,5 +1,6 @@
-# LAN only: no tunnel and no public DNS. The display sends plain HTTP to the node (192.168.3.150) with
-# this Host header, so it needs no DNS at all. The nip.io name resolves to the node from anywhere on
+# The LAN way in for screens on today's firmware: no tunnel and no public DNS. The display sends plain HTTP to the
+# node (192.168.3.150) with this Host header, so it needs no DNS at all. Screens on enrolling firmware use
+# production.baptist.com.au over TLS instead (ingress-production.yaml); this goes once none are left. The nip.io name resolves to the node from anywhere on
 # the LAN, for opening http://elvanto-display.192.168.3.150.nip.io/print.pdf in a browser.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
