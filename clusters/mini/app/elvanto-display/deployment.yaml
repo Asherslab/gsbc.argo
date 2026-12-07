@@ -1,12 +1,17 @@
-# Fetches the run sheet from Elvanto for the 7" display in the building, and prints it on request. One
-# stateless pod: it refetches on start, so no volume. The Elvanto key and the print code come from the
-# `elvanto-display` Secret, created out of band (see clusters/mini/README.md).
+# The run sheet for the 7" screens in the building, its print button, and the desk's web UI
+# (production.baptist.com.au): people and their passkeys, the screens' enrolment, later checklists. One pod; its
+# state is in Postgres (postgres.yaml), which it migrates at start. Secrets, created out of band (see
+# clusters/mini/README.md): `elvanto-display` (Elvanto key, print and developer codes) and `postgres-secret`.
+#
+# Sync wave 1: after Postgres (wave -1) is healthy.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: elvanto-display
   labels:
     app: elvanto-display
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
 spec:
   replicas: 1
   selector:
@@ -25,6 +30,20 @@ spec:
             - containerPort: 8080
               name: http
           env:
+            # Passkeys are bound to this host for good: change it and every passkey stops working.
+            - name: PUBLIC_URL
+              value: https://production.baptist.com.au
+            # Off until every screen runs firmware that enrols (a device token); until then the screens'
+            # endpoints answer without one, as before.
+            - name: REQUIRE_DEVICE_AUTH
+              value: "false"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: ConnectionStrings__desk
+              value: Host=postgres;Database=desk;Username=postgres;Password=$(POSTGRES_PASSWORD)
             - name: ELVANTO_KEY
               valueFrom:
                 secretKeyRef:
@@ -56,6 +75,6 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 96Mi
+              memory: 128Mi
             limits:
-              memory: 256Mi
+              memory: 384Mi

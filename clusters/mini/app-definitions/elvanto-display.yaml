@@ -1,7 +1,11 @@
-# Elvanto Display — the run sheet behind the 7" display in the building, and its print button
-# (Asherslab/GSBC.ElvantoDisplay, public). One stateless pod; LAN-only ingress. The manifests and the
-# pinned image tag are in clusters/mini/app/elvanto-display/, and the repo's server-publish workflow
-# rewrites that tag on every push to main that touches server/.
+# Elvanto Display — the run sheet behind the 7" screens in the building, its print button, and the desk's web UI
+# at production.baptist.com.au (Asherslab/GSBC.ElvantoDisplay, public). One pod and its own Postgres; the LAN
+# ingress for today's screens and the baptist.com.au tunnel. The manifests and the pinned image tag are in
+# clusters/mini/app/elvanto-display/, and the repo's server-publish workflow rewrites that tag on every push to
+# main that touches server/.
+#
+# Secrets are created out of band (clusters/mini/README.md, "elvanto-display"). Postgres takes its password
+# only on first start, so create postgres-secret before the first sync that includes it.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

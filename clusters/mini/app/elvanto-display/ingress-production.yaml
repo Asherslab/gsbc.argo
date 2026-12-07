@@ -1,0 +1,31 @@
+# production.baptist.com.au: the web UI and the screens' API, over TLS. Its own Ingress, apart from the LAN one
+# (ingress.yaml): Traefik turns on TLS for every rule in an Ingress that has a tls section, and the screens on
+# today's firmware still speak plain HTTP to elvanto-display.adp.au.
+#
+# Two ways in, one certificate (DNS-01, so it is valid on the LAN too):
+#   - the tunnel (tunnel-binding.yaml) from anywhere;
+#   - on site, screens on enrolling firmware connect to the node's IP (192.168.3.150:443) with this name as SNI,
+#     since nobody here controls the building's DNS, and fall back to the tunnel when that fails.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: elvanto-display-production
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  tls:
+    - secretName: elvanto-display-production-tls
+      hosts:
+        - production.baptist.com.au
+  rules:
+    - host: production.baptist.com.au
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: elvanto-display
+                port:
+                  number: 80
