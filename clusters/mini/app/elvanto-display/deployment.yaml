@@ -71,6 +71,10 @@ spec:
                   optional: true
             - name: PRINTER_URI
               value: ipps://192.168.2.254:443/ipp/print
+            # The RF Explorer's bridge on the Mac mini itself (GSBC.ElvantoDisplay server/RfBridge, a LaunchAgent on its
+            # loopback), which the VM reaches through Lima's user network as 192.168.5.2. docs/spectrum.md.
+            - name: RF_EXPLORER
+              value: "192.168.5.2:7352"
           readinessProbe:
             httpGet:
               path: /healthz
